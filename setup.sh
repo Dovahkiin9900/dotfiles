@@ -121,16 +121,20 @@ install_lazygit() {
     return
   fi
 
-  local arch asset version tmp
+  log '安装 lazygit'
+  local arch asset latest_url version tmp
   arch="$(dpkg --print-architecture)"
   case "$arch" in
     amd64) asset="x86_64" ;;
     arm64) asset="arm64" ;;
     *) die "lazygit 不支持的架构：$arch" ;;
   esac
-  version="$(curl -fsSL https://api.github.com/repos/jesseduffield/lazygit/releases/latest \
-    | sed -nE 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v([^"]+)".*/\1/p' | head -n1)"
-  [[ -n "$version" ]] || die '无法获取 lazygit 版本'
+
+  latest_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+    https://github.com/jesseduffield/lazygit/releases/latest)"
+  version="$(printf '%s\n' "$latest_url" | sed -nE 's|.*/releases/tag/v([^/?#]+).*|\1|p')"
+  [[ -n "$version" ]] || die "无法获取 lazygit 版本（返回 URL：$latest_url）"
+
   tmp="$(mktemp -d)"
   trap 'rm -rf -- "$tmp"' RETURN
   curl -fL "https://github.com/jesseduffield/lazygit/releases/download/v${version}/lazygit_${version}_Linux_${asset}.tar.gz" \
